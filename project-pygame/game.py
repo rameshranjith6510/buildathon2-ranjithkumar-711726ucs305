@@ -10,98 +10,118 @@ and a game-over screen. Fill in the TODOs to turn it into YOUR game.
 
 Game states:  "start"  ->  SPACE  ->  "playing"  ->  (your rule)  ->  "game_over"  ->  SPACE  ->  "playing"
 """
-import random      # for random positions: random.randint(0, WIDTH - 40)
 
 import pygame
+import random
+import sys
 
-# ---------- Setup ----------
 pygame.init()
-WIDTH, HEIGHT = 800, 600
+
+# Screen setup
+WIDTH = 500
+HEIGHT = 600
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("My Game")          # TODO: your game's name
+pygame.display.set_caption("Car Racing Game")
+
 clock = pygame.time.Clock()
-font = pygame.font.SysFont(None, 36)
-big_font = pygame.font.SysFont(None, 80)
 
-# Colours (R, G, B). TODO: choose your own
-BG = (24, 26, 38)
+# Colors
 WHITE = (255, 255, 255)
-PLAYER_COLOR = (80, 200, 255)
-GOLD = (255, 210, 0)
+BLACK = (0, 0, 0)
+GRAY = (70, 70, 70)
+RED = (255, 0, 0)
+GREEN = (0, 180, 0)
 
-PLAYER_SPEED = 7
+# Player car
+car_width = 50
+car_height = 80
+car_x = 225
+car_y = 480
+car_speed = 6
 
+# Enemy car
+enemy_x = random.randint(150, 300)
+enemy_y = -100
+enemy_speed = 5
 
-def reset_game():
-    """Set every game variable back to its starting value (start and restart)."""
-    global player, score
-    player = pygame.Rect(WIDTH // 2 - 25, HEIGHT - 80, 50, 50)
-    score = 0
-    # TODO: reset your own variables here too (list of enemies, lives, timer...)
-    # Remember to add their names to the "global" line above.
+score = 0
+font = pygame.font.SysFont(None, 35)
 
-
-def draw_text(text, the_font, color, center_y):
-    """Draw text centred horizontally at height center_y."""
-    surface = the_font.render(text, True, color)
-    screen.blit(surface, surface.get_rect(center=(WIDTH // 2, center_y)))
-
-
-reset_game()
-state = "start"
 running = True
 
-# ---------- Game loop ----------
 while running:
-    # ===== 1. EVENTS =====
+
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
-            if state in ("start", "game_over"):
-                reset_game()
-                state = "playing"
-        # TEMPORARY: press Q to test the game-over screen. Remove it when you add your own rule.
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_q and state == "playing":
-            state = "game_over"
 
-    # ===== 2. UPDATE =====
-    if state == "playing":
-        keys = pygame.key.get_pressed()
-        if keys[pygame.K_LEFT]:
-            player.x -= PLAYER_SPEED
-        if keys[pygame.K_RIGHT]:
-            player.x += PLAYER_SPEED
-        if keys[pygame.K_UP]:
-            player.y -= PLAYER_SPEED
-        if keys[pygame.K_DOWN]:
-            player.y += PLAYER_SPEED
-        player.clamp_ip(screen.get_rect())      # stay inside the window
+    # Keyboard controls
+    keys = pygame.key.get_pressed()
 
-        # TODO: move your objects (falling items, enemies, bullets...)
-        # TODO: check collisions with player.colliderect(other_rect)
-        # TODO: change the score:  score += 1
-        # TODO: your game-over rule, e.g.  if lives == 0: state = "game_over"
+    if keys[pygame.K_LEFT] and car_x > 110:
+        car_x -= car_speed
 
-    # ===== 3. DRAW =====
-    screen.fill(BG)
+    if keys[pygame.K_RIGHT] and car_x < 340:
+        car_x += car_speed
 
-    if state == "start":
-        draw_text("MY GAME", big_font, GOLD, 230)              # TODO: your game's name
-        draw_text("Arrow keys to move", font, WHITE, 320)      # TODO: your instructions
-        draw_text("Press SPACE to start", font, WHITE, 370)
+    # Background
+    screen.fill(GREEN)
 
-    elif state == "playing":
-        pygame.draw.rect(screen, PLAYER_COLOR, player, border_radius=8)
-        # TODO: draw your objects here
-        screen.blit(font.render(f"Score: {score}", True, WHITE), (10, 10))
+    # Road
+    pygame.draw.rect(screen, GRAY, (100, 0, 300, 600))
 
-    else:  # game_over
-        draw_text("GAME OVER", big_font, (255, 90, 90), 230)
-        draw_text(f"Score: {score}", font, WHITE, 320)
-        draw_text("Press SPACE to play again", font, WHITE, 370)
+    # Road lines
+    for y in range(0, 600, 100):
+        pygame.draw.rect(screen, WHITE, (245, y, 10, 50))
 
-    pygame.display.flip()
+    # Player car
+    pygame.draw.rect(screen, (0, 100, 255),
+                     (car_x, car_y, car_width, car_height))
+
+    # Enemy car
+    pygame.draw.rect(screen, RED,
+                     (enemy_x, enemy_y, 50, 80))
+
+    enemy_y += enemy_speed
+
+    # Enemy reset
+    if enemy_y > HEIGHT:
+        enemy_y = -100
+        enemy_x = random.randint(120, 330)
+        score += 1
+        enemy_speed += 0.2
+
+    # Collision detection
+    player_rect = pygame.Rect(car_x, car_y,
+                              car_width, car_height)
+
+    enemy_rect = pygame.Rect(enemy_x, enemy_y,
+                             50, 80)
+
+    if player_rect.colliderect(enemy_rect):
+        running = False
+
+    # Score
+    score_text = font.render(
+        "Score: " + str(score), True, WHITE
+    )
+    screen.blit(score_text, (10, 10))
+
+    pygame.display.update()
     clock.tick(60)
 
+# Game over
+screen.fill(BLACK)
+game_over = font.render("GAME OVER", True, RED)
+final_score = font.render(
+    "Final Score: " + str(score), True, WHITE
+)
+
+screen.blit(game_over, (160, 250))
+screen.blit(final_score, (150, 300))
+
+pygame.display.update()
+pygame.time.wait(2000)
+
 pygame.quit()
+sys.exit()
